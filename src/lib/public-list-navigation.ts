@@ -15,3 +15,9 @@ export function createPublicListHref(pathname: string, filters: AppearanceFilter
 export function createPublicHomeHref(filters: AppearanceFilters, section: "latest" | "deadlines") {
   return `${createPublicListHref("/", filters)}#${section}`;
 }
+
+/** Open one appearance without unrelated search conditions hiding its details. */
+export function createAppearanceDetailHref(id: string) {
+  const encodedId = encodeURIComponent(id);
+  return `/?view=upcoming&appearance=${encodedId}#appearance-${encodedId}`;
+}

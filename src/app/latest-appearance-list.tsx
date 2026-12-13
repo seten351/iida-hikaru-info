@@ -1,15 +1,21 @@
 import {
   type AppearanceCard,
   categoryClassNames,
+  formatAppearanceStart,
   formatPublication,
 } from "@/lib/appearances";
 import { AppearanceGuestAssignments } from "@/app/appearance-guest-info";
+import type { Deadline } from "@/domain/deadline";
+import { RelatedDeadlines } from "@/app/deadline-card";
+import { createAppearanceDetailHref } from "@/lib/public-list-navigation";
 
 type LatestAppearanceListProps = {
   items: AppearanceCard[];
+  deadlines?: Deadline[];
+  now?: string;
 };
 
-export function LatestAppearanceList({ items }: LatestAppearanceListProps) {
+export function LatestAppearanceList({ items, deadlines = [], now }: LatestAppearanceListProps) {
   return (
     <ol className="latest-appearance-list" aria-label="新着情報一覧">
       {items.map((item) => {
@@ -28,7 +34,7 @@ export function LatestAppearanceList({ items }: LatestAppearanceListProps) {
                     {item.category}
                   </span>
                   <p>
-                    公開 {publicationDateTime ? (
+                    公式発表 {publicationDateTime ? (
                       <time dateTime={publicationDateTime}>
                         {formatPublication(item.publication)}
                       </time>
@@ -38,7 +44,19 @@ export function LatestAppearanceList({ items }: LatestAppearanceListProps) {
                   </p>
                 </div>
                 <h3>{item.title}</h3>
+                <ul className="latest-appearance__schedule" aria-label={`${item.title}の出演日時`}>
+                  {item.sessions.map(session => (
+                    <li key={session.id}>
+                      <span>{session.sessionLabel ?? "出演日時"}</span>
+                      {session.startsAtPrecision === "unknown" ? <span>{formatAppearanceStart(session)}</span> : (
+                        <time dateTime={session.startsAt ?? session.startsOn!}>{formatAppearanceStart(session)}</time>
+                      )}
+                    </li>
+                  ))}
+                </ul>
                 <AppearanceGuestAssignments sessions={item.sessions} />
+                {now && <RelatedDeadlines items={deadlines.filter(deadline => item.sessions.some(session => deadline.appearanceIds.includes(session.id)))} now={now} showBoundaryLabels includeFinished />}
+                <a className="latest-appearance__detail" href={createAppearanceDetailHref(item.id)} aria-label={`${item.title}の予定を見る`}><span>予定を見る</span> <span aria-hidden="true">→</span></a>
               </div>
               <div className="latest-appearance__sources" aria-label={`${item.title}の公式情報元`}>
                 {item.sourceUrls.map((sourceUrl, index) => (

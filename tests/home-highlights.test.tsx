@@ -5,11 +5,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { DeadlineCard, RelatedDeadlines } from "../src/app/deadline-card";
 import { HomeHighlights } from "../src/app/home-highlights";
 import { SiteHeader } from "../src/app/site-chrome";
+import { AppearanceScheduleSection } from "../src/app/appearance-schedule-section";
 import type { AppearanceCard } from "../src/lib/appearances";
 import { groupAppearanceCards, sortAppearanceCardsByPublication } from "../src/lib/appearances";
 import { getAppearanceHistoryPage, paginateAppearanceHistory } from "../src/lib/appearance-pagination";
 import type { AppearanceFilters } from "../src/lib/appearance-filters";
-import { createPublicHomeHref, createPublicListHref } from "../src/lib/public-list-navigation";
+import { createAppearanceDetailHref, createPublicHomeHref, createPublicListHref } from "../src/lib/public-list-navigation";
 import { createDeadlineDetailHref, getStartingReceptionPreview, getUpcomingDeadlinePreview } from "../src/lib/deadlines";
 import type { Deadline } from "../src/domain/deadline";
 
@@ -150,10 +151,14 @@ test("home highlights render at most three latest cards and three active deadlin
   assert.match(html, /新着/);
   assert.match(html, /受付・販売/);
   assert.equal((html.match(/class="latest-appearance"/g) ?? []).length, 3);
+  assert.equal((html.match(/class="home-urgent__item"/g) ?? []).length, 3);
+  assert.match(html, /aria-controls="latest" aria-pressed="true">新着情報/);
+  assert.match(html, /aria-controls="deadlines" aria-pressed="false">受付・販売/);
+  assert.match(html, /class="home-highlights__dots" aria-hidden="true"><span data-active="true"><\/span><span data-active="false"><\/span>/);
   assert.equal((html.match(/deadline-card deadline-card--/g) ?? []).length, 3);
   assert.match(html, /href="\/news\?q=/);
   assert.match(html, /href="\/deadlines\?q=/);
-  assert.doesNotMatch(html, /href="\/\?[^\"]*(?:page|view)=/);
+  assert.match(html, /href="\/\?view=upcoming&amp;appearance=/);
   assert.doesNotMatch(html, /締切済みを含める/);
   assert.doesNotMatch(html, /企画 closed|企画 cancelled|企画 expired/);
   assert.match(html, /企画 soon/);
@@ -224,7 +229,7 @@ test("desktop home caps combined shelves at three without duplicating deadline-p
   assert.deepEqual(getStartingReceptionPreview(input, clock, primary).map(item => item.id), ["future-soon", "future-next", "future-late"]);
   assert.deepEqual(getStartingReceptionPreview([sale("older", "2026-09-01"), sale("newer", "2026-10-01")], clock).map(item => item.id), ["newer", "older"]);
   const html = renderToStaticMarkup(<HomeHighlights latest={[]} deadlines={input} now={clock.toISOString()} isFiltering={false} filters={{ q: "", series: null, category: null, year: null }} />);
-  assert.equal((html.match(/href="\/deadlines#deadline-cutoff"/g) ?? []).length, 1);
+  assert.equal((html.match(/href="\/deadlines#deadline-cutoff"/g) ?? []).length, 2);
   assert.equal((html.match(/deadline-card deadline-card--/g) ?? []).length, 3);
   assert.match(html, /開始予定・その他の受付・販売/);
   assert.doesNotMatch(html, /企画 older/);
@@ -240,20 +245,40 @@ test("reception-only query parameters cross home/deadlines boundaries and are ex
   assert.equal(createPublicListHref("/news", receptionFilters), "/news");
 });
 
-test("mobile urgent region is omitted when no information needs action", () => {
+test("mobile reception preview still shows the nearest deadline outside the urgency window", () => {
   const html = renderToStaticMarkup(<HomeHighlights latest={[]} deadlines={[deadline("later", { deadlineOn: "2026-12-01" })]} now={nowString} isFiltering={false} filters={{ q: "", series: null, category: null, year: null }} />);
-  assert.doesNotMatch(html, /class="home-urgent"|role="tablist"|role="tabpanel"/);
+  assert.match(html, /class="home-urgent"/);
+  assert.equal((html.match(/class="home-urgent__item"/g) ?? []).length, 1);
+  assert.match(html, /直近の受付・販売/);
+  assert.match(html, /2026\/12\/1 時刻未確認/);
+  assert.doesNotMatch(html, /締切間近|role="tablist"|role="tabpanel"/);
   assert.match(html, /id="latest"/);
   assert.match(html, /id="deadlines"/);
   assert.match(html, /新着一覧/);
   assert.match(html, /受付・販売一覧/);
 });
 
-test("mobile urgent links cap two and use unfiltered detail anchors", () => {
-  const html = renderToStaticMarkup(<HomeHighlights latest={[]} deadlines={[1, 2, 3].map(index => deadline(`today-${index}`, { deadlineOn: "2026-09-30", projectType: "fan" }))} now={nowString} isFiltering={false} filters={filters} />);
-  assert.equal((html.match(/class="home-urgent__item"/g) ?? []).length, 2);
-  assert.match(html, /href="\/deadlines#deadline-today-1"/);
-  assert.match(html, /本日締切/);
+test("news detail destinations open the chosen appearance, including past and undated sessions", () => {
+  const selected = card("appearance:event /1", {}, { isGrouped: true, sessions: [
+    { id: "past-session", startsAtPrecision: "date", startsAt: null, startsOn: "2025-01-01", sessionLabel: "昼公演" },
+    { id: "unknown-session", startsAtPrecision: "unknown", startsAt: null, startsOn: null, sessionLabel: "追加公演" },
+  ] });
+  assert.equal(createAppearanceDetailHref(selected.id), "/?view=upcoming&appearance=appearance%3Aevent%20%2F1#appearance-appearance%3Aevent%20%2F1");
+  const html = renderToStaticMarkup(<AppearanceScheduleSection cards={[selected]} upcoming={[]} selectedAppearance={selected} availableYears={["2025"]} view="upcoming" now={nowString} currentSearchParams="view=upcoming&appearance=appearance%3Aevent%20%2F1" isFiltering={false} />);
+  assert.match(html, /選択した出演情報/);
+  assert.match(html, /id="appearance-appearance:event \/1"/);
+  assert.match(html, /2025年1月1日/);
+  assert.match(html, /日時未定/);
+  assert.match(html, /今後の予定をすべて見る/);
+  assert.doesNotMatch(html, /現在お知らせできる出演予定はありません/);
+  assert.doesNotMatch(html, /href="[^"]*appearance=/);
+});
+
+test("mobile urgent links cap at three unique items and use unfiltered detail anchors", () => {
+  const html = renderToStaticMarkup(<HomeHighlights latest={[]} deadlines={[4, 1, 2, 2, 3].map(index => deadline(`today-${index}`, { deadlineOn: "2026-09-30", projectType: "fan" }))} now={nowString} isFiltering={false} filters={filters} />);
+  const links = [...html.matchAll(/class="home-urgent__item" href="([^"]+)"/g)];
+  assert.deepEqual(links.map(match => match[1]), [1, 2, 3].map(index => `/deadlines#deadline-today-${index}`));
+  assert.equal((html.match(/<strong>本日締切<\/strong>/g) ?? []).length, 3);
   assert.match(html, /ファン企画/);
 });
 

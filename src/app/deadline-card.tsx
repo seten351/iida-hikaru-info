@@ -42,13 +42,15 @@ export function DeadlineCard({ item, now, headingLevel = 3, anchor = false, vari
   );
 }
 
-export function RelatedDeadlines({ items, now }: { items: Deadline[]; now: string }) {
+export function RelatedDeadlines({ items, now, showBoundaryLabels = false, includeFinished = false }: { items: Deadline[]; now: string; showBoundaryLabels?: boolean; includeFinished?: boolean }) {
   const currentTime = useDeadlineNow(now);
   if (items.length === 0) return null;
   return <ul className="appearance-card__deadlines" aria-label="関連する受付・販売情報">
     {items.map((item) => {
       const status = getReceptionStatus(item, currentTime);
-      return <li key={item.id}><a href={createDeadlineDetailHref(item.id)}>{item.label}</a><span className={`deadline-status deadline-status--${status}`}>{getReceptionStatusLabel(item, currentTime)}</span><span>{item.deadlinePrecision === "unknown" ? formatReceptionStart(item) : formatDeadline(item)}</span></li>;
+      const { nextBoundary } = getReceptionPresentation(item, currentTime);
+      const boundaryText = nextBoundary === "start" ? `開始：${formatReceptionStart(item)}` : `${isSalesInformation(item) ? "販売終了" : "締切"}：${item.deadlinePrecision === "unknown" ? "日時未確認" : formatDeadline(item)}`;
+      return <li key={item.id}><a href={createDeadlineDetailHref(item.id, includeFinished)}>{item.label}</a><span className={`deadline-status deadline-status--${status}`}>{getReceptionStatusLabel(item, currentTime)}</span><span>{showBoundaryLabels ? boundaryText : item.deadlinePrecision === "unknown" ? formatReceptionStart(item) : formatDeadline(item)}</span></li>;
     })}
   </ul>;
 }

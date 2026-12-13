@@ -36,7 +36,7 @@ async function NewsPageContent(props: PageProps<"/news">) {
           target="news" filters={filters} options={options} totalCount={cards.length} matchedCount={filtered.length} />
       </Suspense>
       <section className="public-list-results" aria-label="新着情報">
-        {items.length > 0 ? <LatestAppearanceList items={items} /> : <p className="empty-state">{hasAppearanceFilters(filters) ? "条件に一致する出演情報はありません。" : "新着情報はまだありません。"}</p>}
+        {items.length > 0 ? <LatestAppearanceList items={items} deadlines={deadlines} now={now} /> : <p className="empty-state">{hasAppearanceFilters(filters) ? "条件に一致する出演情報はありません。" : "新着情報はまだありません。"}</p>}
         <ListPagination currentPage={page} totalPages={totalPages} currentSearchParams={filterQuery} pathname="/news" label="新着情報のページ送り" />
       </section>
     </PublicListPage>

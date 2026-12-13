@@ -95,6 +95,8 @@ async function HomeContent(props: PageProps<"/">) {
   const filteredCards = filterAppearanceCards(cards, filters);
   const { latest, upcoming, past } = groupAppearanceCards(filteredCards, now);
   const scheduleView = parseAppearanceScheduleView(searchParams.view);
+  const appearanceId = Array.isArray(searchParams.appearance) ? searchParams.appearance[0] : searchParams.appearance;
+  const selectedAppearance = scheduleView === "upcoming" ? cards.find(card => card.id === appearanceId) : undefined;
   const { page, totalPages } = getAppearanceHistoryPage(searchParams.page, past.length);
   const paginatedPast = paginateAppearanceHistory(past, page);
   const currentSearchParams = new URLSearchParams(
@@ -156,7 +158,7 @@ async function HomeContent(props: PageProps<"/">) {
           />
         </Suspense>
 
-        <HomeHighlights latest={latest} deadlines={deadlineCandidates} now={now.toISOString()} isFiltering={isFiltering} filters={filters} />
+        <HomeHighlights latest={latest} deadlines={deadlineCandidates} relatedDeadlines={deadlines} now={now.toISOString()} isFiltering={isFiltering} filters={filters} />
 
         <AppearanceScheduleSection
           cards={filteredCards}
@@ -164,6 +166,7 @@ async function HomeContent(props: PageProps<"/">) {
           receptionFilters={filters}
           relatedDeadlines={deadlines}
           upcoming={upcoming}
+          selectedAppearance={selectedAppearance}
           availableYears={filterOptions.years}
           view={scheduleView}
           now={now.toISOString()}

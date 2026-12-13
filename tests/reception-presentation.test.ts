@@ -14,7 +14,7 @@ test("mobile urgency prioritizes today ends, starts, then three-JST-day ends and
   const today = item("today", { deadlineOn: "2026-10-02" });
   const near = item("near", { deadlineOn: "2026-10-05" });
   const input = [near, start, today, today, item("later", { deadlineOn: "2026-10-06" }), item("closed", { state: "closed", deadlineOn: "2026-10-02" })];
-  assert.deepEqual(getUrgentReceptions(input, now).map(entry => [entry.item.id, entry.boundary]), [["today", "end"], ["start", "start"]]);
+  assert.deepEqual(getUrgentReceptions(input, now).map(entry => [entry.item.id, entry.boundary]), [["today", "end"], ["start", "start"], ["near", "end"]]);
   assert.deepEqual(getUrgentReceptions([near], now).map(entry => entry.item.id), ["near"]);
   assert.deepEqual(input.map(item => item.id), ["near", "start", "today", "today", "later", "closed"]);
 });

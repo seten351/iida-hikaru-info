@@ -98,7 +98,7 @@ export function getUrgentReceptions(items: Deadline[], now: Date): UrgentRecepti
     const exact = boundary === "start" ? fields.startsAt : item.deadlineAt;
     return [{ item, label, boundary: boundary as "start" | "end", rank, day, time: exact ? Date.parse(exact) : Infinity }];
   });
-  return ranked.sort((a, b) => a.rank - b.rank || a.day.localeCompare(b.day) || a.time - b.time || a.item.id.localeCompare(b.item.id)).slice(0, 2).map(({ item, label, boundary }) => ({ item, label, boundary }));
+  return ranked.sort((a, b) => a.rank - b.rank || a.day.localeCompare(b.day) || a.time - b.time || a.item.id.localeCompare(b.item.id)).map(({ item, label, boundary }) => ({ item, label, boundary }));
 }
 
 export function getDesktopReceptionPreview(items: Deadline[], now: Date) {

@@ -85,8 +85,8 @@ export function getStartingReceptionPreview(items: Deadline[], now: Date, primar
   }).slice(0, 3);
 }
 
-export function createDeadlineDetailHref(id: string) {
-  return `/deadlines#deadline-${encodeURIComponent(id)}`;
+export function createDeadlineDetailHref(id: string, includeFinished = false) {
+  return `/deadlines${includeFinished ? "?receptionView=all" : ""}#deadline-${encodeURIComponent(id)}`;
 }
 
 export function extendDeadlineFilterOptions(options: AppearanceFilterOptions, deadlines: Deadline[]): AppearanceFilterOptions {

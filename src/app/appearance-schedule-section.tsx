@@ -28,6 +28,7 @@ export function AppearanceScheduleSection({
   relatedDeadlines = deadlines,
   receptionFilters,
   upcoming,
+  selectedAppearance,
   availableYears,
   view,
   now,
@@ -39,6 +40,7 @@ export function AppearanceScheduleSection({
   receptionFilters?: AppearanceFilters;
   relatedDeadlines?: Deadline[];
   upcoming: AppearanceCardData[];
+  selectedAppearance?: AppearanceCardData;
   availableYears: string[];
   view: AppearanceScheduleView;
   now: string;
@@ -48,6 +50,8 @@ export function AppearanceScheduleSection({
   const [showDeadlines, setShowDeadlines] = useState(true);
   const currentTime = useDeadlineNow(now);
   const [period, setPeriod] = useState<string | null>(null);
+  const navigationParams = new URLSearchParams(currentSearchParams);
+  navigationParams.delete("appearance");
   const visibleDeadlines = receptionFilters ? filterReceptionStatus(deadlines, receptionFilters, currentTime) : deadlines;
   const schedule = getAppearanceSchedule(cards, currentTime, view, {
     month: period ?? undefined,
@@ -70,10 +74,10 @@ export function AppearanceScheduleSection({
       <header className="section-heading appearance-schedule__heading">
         <div>
           <p className="eyebrow">UPCOMING</p>
-          <h2 id="upcoming-heading">{schedule.title}</h2>
+          <h2 id="upcoming-heading">{selectedAppearance ? "選択した出演情報" : schedule.title}</h2>
         </div>
         <div className="appearance-schedule__summary">
-          <p>{schedule.calendar && showDeadlines ? "日付を選ぶと、その日の出演情報と受付・販売情報を確認できます。" : schedule.description}</p>
+          <p>{selectedAppearance ? "新着から選択した出演の日時と受付・販売情報です。" : schedule.calendar && showDeadlines ? "日付を選ぶと、その日の出演情報と受付・販売情報を確認できます。" : schedule.description}</p>
         </div>
       </header>
 
@@ -81,7 +85,7 @@ export function AppearanceScheduleSection({
         {appearanceScheduleViews.filter((item) => item !== "week").map((item) => (
           <Link
             key={item}
-            href={createAppearanceScheduleViewHref("/", currentSearchParams, item)}
+            href={createAppearanceScheduleViewHref("/", navigationParams.toString(), item)}
             aria-current={view === item ? "page" : undefined}
             scroll={false}
           >
@@ -90,8 +94,11 @@ export function AppearanceScheduleSection({
         ))}
       </nav>
 
-      {schedule.calendar !== null && <label className="deadline-toggle"><input type="checkbox" checked={showDeadlines} onChange={(event) => setShowDeadlines(event.target.checked)} />受付・販売も表示</label>}
-      {schedule.calendar !== null ? (
+      {selectedAppearance ? <>
+        <AppearanceCard item={selectedAppearance} deadlines={relatedDeadlines} now={now} anchor />
+        <Link className="list-more-link" href="/?view=upcoming#upcoming">今後の予定をすべて見る <span aria-hidden="true">→</span></Link>
+      </> : schedule.calendar !== null ? <>
+        <label className="deadline-toggle"><input type="checkbox" checked={showDeadlines} onChange={(event) => setShowDeadlines(event.target.checked)} />受付・販売も表示</label>
         <AppearanceCalendar
           calendar={schedule.calendar}
           relatedDeadlines={relatedDeadlines}
@@ -101,7 +108,8 @@ export function AppearanceScheduleSection({
           onPeriodChange={setPeriod}
           emptyMessage={emptyMessage}
         />
-      ) : upcoming.length > 0 ? (
+        </>
+      : upcoming.length > 0 ? (
         <div className="appearance-grid">
           {upcoming.map((item) => (
             <AppearanceCard item={item} key={item.id} deadlines={relatedDeadlines} now={now} />

@@ -33,18 +33,20 @@ export function AppearanceCard({
   headingLevel = 3,
   deadlines = [],
   now,
+  anchor = false,
 }: {
   item: AppearanceCardData;
   agenda?: boolean;
   headingLevel?: 3 | 4;
   deadlines?: Deadline[];
   now?: string;
+  anchor?: boolean;
 }) {
   const Heading = headingLevel === 4 ? "h4" : "h3";
   const hasMultipleSources = item.sourceUrls.length > 1;
 
   return (
-    <article className="appearance-card">
+    <article className="appearance-card" id={anchor ? `appearance-${item.id}` : undefined}>
       <div className="appearance-card__meta">
         <span className={`category-badge ${categoryClassNames[item.category]}`}>
           {item.category}
@@ -65,7 +67,7 @@ export function AppearanceCard({
           ))}
         </ul>
       )}
-      {now && <RelatedDeadlines items={deadlines.filter((deadline) => item.sessions.some((session) => deadline.appearanceIds.includes(session.id)))} now={now} />}
+      {now && <RelatedDeadlines items={deadlines.filter((deadline) => item.sessions.some((session) => deadline.appearanceIds.includes(session.id)))} now={now} includeFinished={anchor} />}
       <p className="appearance-card__published">
         {item.isGrouped ? "最新公式発表" : "公式発表"}{" "}
         {formatPublication(item.publication)}
