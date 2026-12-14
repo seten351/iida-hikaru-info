@@ -263,6 +263,27 @@ export function isAppearanceStartUpcoming(
   return new Date(start.startsAt!).getTime() >= now.getTime();
 }
 
+/** A grouped card may start in the past but still have a future session. */
+export function getNextAppearance(cards: AppearanceCard[], now: Date, year?: string | null) {
+  const today = formatReferenceDay(now);
+  let next: { card: AppearanceCard; session: AppearanceCardSession; day: string } | undefined;
+  for (const card of cards) {
+    for (const session of card.sessions) {
+      const day = getAppearanceStartDay(session);
+      if (!day || day < today || (year && day.slice(0, 4) !== year)) continue;
+      if (session.startsAt && Date.parse(session.startsAt) <= now.getTime()) continue;
+      // On the same day prefer a known time; a date alone does not imply midnight.
+      if (!next || day < next.day || (day === next.day && session.startsAt &&
+        (!next.session.startsAt || Date.parse(session.startsAt) < Date.parse(next.session.startsAt)))) {
+        next = { card, session, day };
+      }
+    }
+  }
+  if (!next) return null;
+  const daysUntil = (Date.parse(next.day) - Date.parse(today)) / 86_400_000;
+  return { ...next, daysUntil, today };
+}
+
 export function buildAppearanceCards(items: Appearance[]): AppearanceCard[] {
   const cardsById = new Map<string, AppearanceCard>();
 

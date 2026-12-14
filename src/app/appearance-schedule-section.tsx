@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import type { AppearanceFilters } from "@/lib/appearance-filters";
@@ -9,6 +9,7 @@ import type { Deadline } from "@/domain/deadline";
 import { useDeadlineNow } from "@/app/deadline-clock";
 import { AppearanceCard } from "@/app/appearance-card";
 import { AppearanceCalendar } from "@/app/appearance-calendar";
+import { usePublicHash } from "@/app/public-location";
 import type { AppearanceCard as AppearanceCardData } from "@/lib/appearances";
 import {
   appearanceScheduleViews,
@@ -50,6 +51,16 @@ export function AppearanceScheduleSection({
   const [showDeadlines, setShowDeadlines] = useState(true);
   const currentTime = useDeadlineNow(now);
   const [period, setPeriod] = useState<string | null>(null);
+  const hash = usePublicHash();
+  const selectedId = selectedAppearance?.id;
+  // The browser can resolve the fragment before the streamed card has arrived.
+  useEffect(() => {
+    if (!selectedId || hash !== `#appearance-${encodeURIComponent(selectedId)}`) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(`appearance-${selectedId}`)?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, selectedId]);
   const navigationParams = new URLSearchParams(currentSearchParams);
   navigationParams.delete("appearance");
   const visibleDeadlines = receptionFilters ? filterReceptionStatus(deadlines, receptionFilters, currentTime) : deadlines;
@@ -77,7 +88,7 @@ export function AppearanceScheduleSection({
           <h2 id="upcoming-heading">{selectedAppearance ? "選択した出演情報" : schedule.title}</h2>
         </div>
         <div className="appearance-schedule__summary">
-          <p>{selectedAppearance ? "新着から選択した出演の日時と受付・販売情報です。" : schedule.calendar && showDeadlines ? "日付を選ぶと、その日の出演情報と受付・販売情報を確認できます。" : schedule.description}</p>
+          <p>{selectedAppearance ? "選択した出演の日時と受付・販売情報です。" : schedule.calendar && showDeadlines ? "日付を選ぶと、その日の出演情報と受付・販売情報を確認できます。" : schedule.description}</p>
         </div>
       </header>
 

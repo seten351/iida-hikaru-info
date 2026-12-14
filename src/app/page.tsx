@@ -1,6 +1,7 @@
 import type { Deadline } from "@/domain/deadline";
 import { DeadlineClockProvider } from "@/app/deadline-clock";
 import { HomeHighlights } from "@/app/home-highlights";
+import { NextAppearance } from "@/app/next-appearance";
 import { SiteHeader, SiteFooter } from "@/app/site-chrome";
 import { ListPagination } from "@/app/list-pagination";
 import { filterDeadlines, extendDeadlineFilterOptions } from "@/lib/deadlines";
@@ -158,6 +159,7 @@ async function HomeContent(props: PageProps<"/">) {
           />
         </Suspense>
 
+        {!selectedAppearance && <NextAppearance upcoming={upcoming} now={now.toISOString()} year={filters.year} />}
         <HomeHighlights latest={latest} deadlines={deadlineCandidates} relatedDeadlines={deadlines} now={now.toISOString()} isFiltering={isFiltering} filters={filters} />
 
         <AppearanceScheduleSection

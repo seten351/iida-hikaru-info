@@ -7,7 +7,8 @@ import { HomeHighlights } from "../src/app/home-highlights";
 import { SiteHeader } from "../src/app/site-chrome";
 import { AppearanceScheduleSection } from "../src/app/appearance-schedule-section";
 import type { AppearanceCard } from "../src/lib/appearances";
-import { groupAppearanceCards, sortAppearanceCardsByPublication } from "../src/lib/appearances";
+import { getNextAppearance, groupAppearanceCards, sortAppearanceCardsByPublication } from "../src/lib/appearances";
+import { NextAppearance } from "../src/app/next-appearance";
 import { getAppearanceHistoryPage, paginateAppearanceHistory } from "../src/lib/appearance-pagination";
 import type { AppearanceFilters } from "../src/lib/appearance-filters";
 import { createAppearanceDetailHref, createPublicHomeHref, createPublicListHref } from "../src/lib/public-list-navigation";
@@ -72,6 +73,38 @@ function deadline(id: string, overrides: Partial<Deadline> = {}): Deadline {
     ...overrides,
   };
 }
+
+test("next appearance links the entire card to the group and rolls over at each start", () => {
+  const show = card("show", {}, { isGrouped: true, sessions: [
+    { id: "night", sessionLabel: "夜公演", startsAtPrecision: "exact", startsAt: "2026-09-30T18:00:00+09:00", startsOn: null },
+    { id: "day", sessionLabel: "昼公演", startsAtPrecision: "exact", startsAt: nowString, startsOn: null },
+  ] });
+  const upcoming = [card("unknown", {}), show];
+  assert.equal(getNextAppearance(upcoming, new Date(now.getTime() - 1))?.session.id, "day");
+  assert.equal(getNextAppearance(upcoming, now)?.session.id, "night");
+  const html = renderToStaticMarkup(<NextAppearance upcoming={upcoming} year={null} now={nowString} />);
+  assert.match(html, /<time dateTime="2026-09-30T18:00:00\+09:00"/i);
+  assert.match(html, /<span class="sr-only">2026年<\/span>9月30日\(水\)/);
+  assert.match(html.replace(/<[^>]*>/g, ""), /2026年9月30日\(水\) 18:00/);
+  assert.match(html, /<a [^>]*href="\/\?view=upcoming&amp;appearance=show#appearance-show".*次の出演.*本日.*18:00.*夜公演.*出演情報 show.*<\/a>/);
+  assert.doesNotMatch(html, /昼公演|受付・販売|<button/);
+  assert.equal(renderToStaticMarkup(<NextAppearance upcoming={upcoming} year={null} now="2026-09-30T18:00:00+09:00" />), "");
+});
+
+test("date-only appearances use Tokyo midnight, the selected year and no invented time", () => {
+  const upcoming = [card("newyear", {}, { sessions: [
+    { id: "newyear", sessionLabel: null, startsAtPrecision: "date", startsOn: "2027-01-01", startsAt: null },
+  ] })];
+  const eve = new Date("2026-12-31T14:59:59Z");
+  assert.equal(getNextAppearance(upcoming, eve, "2026"), null);
+  assert.equal(getNextAppearance(upcoming, eve)?.daysUntil, 1);
+  assert.equal(getNextAppearance(upcoming, new Date("2027-01-01T14:59:59Z"))?.daysUntil, 0);
+  assert.equal(getNextAppearance(upcoming, new Date("2027-01-01T15:00:00Z")), null);
+  const html = renderToStaticMarkup(<NextAppearance upcoming={upcoming} year={null} now={eve.toISOString()} />);
+  assert.match(html.replace(/<[^>]*>/g, ""), /明日.*2027年1月1日\(金\) 時刻未確認/);
+  assert.doesNotMatch(html, /class="sr-only">2027年/);
+  assert.doesNotMatch(html, /00:00/);
+});
 
 test("publication sorting uses the shared publication comparator and keeps grouped cards intact", () => {
   const grouped = card("grouped", { publishedAtPrecision: "exact", publishedAt: "2026-09-28T15:00:00+09:00", publishedOn: null }, {

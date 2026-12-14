@@ -19,6 +19,54 @@
 .latest-appearance__schedule li > span:first-child { color: var(--muted); }
 .latest-appearance__detail { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-dark); font-size: 0.875rem; font-weight: 650; text-underline-offset: 0.2em; }
 .latest-appearance .appearance-card__deadlines { margin: 0.75rem 0 0; }
+
+.appearance-filters:has(+ .next-appearance) { margin-bottom: 0; }
+.next-appearance__link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "heading schedule detail" "heading title detail";
+  align-items: center;
+  gap: 0.375rem 1.5rem;
+  padding: 1.75rem 0.25rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.next-appearance__heading {
+  grid-area: heading;
+  display: grid;
+  gap: 0.25rem;
+  padding-right: 1.5rem;
+  border-right: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.next-appearance__heading h2 { color: var(--accent-dark); font-weight: 700; }
+.next-appearance__schedule, .next-appearance__title { display: flex; align-items: center; gap: 0.25rem 0.625rem; }
+.next-appearance__schedule { grid-area: schedule; flex-wrap: wrap; font-size: 0.875rem; color: var(--muted); }
+.next-appearance__schedule time { color: var(--foreground); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.next-appearance__schedule time > span { display: inline-block; }
+.next-appearance__title { grid-area: title; align-items: baseline; }
+.next-appearance__title .category-badge { flex-shrink: 0; }
+.next-appearance__title h3 { font-size: 1rem; font-weight: 550; text-spacing-trim: trim-start; }
+.next-appearance__detail { grid-area: detail; font-size: 0.875rem; color: var(--accent-dark); font-weight: 650; }
+.next-appearance__link:is(:hover, :focus-visible) h3 { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (max-width: 640px) {
+  .next-appearance { border-bottom: 1px solid var(--line); }
+  .next-appearance__link {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "heading detail" "schedule detail" "title detail";
+    gap: 0.25rem 0.5rem;
+    padding: 1.125rem 0.375rem 1rem 0.25rem;
+  }
+  .next-appearance__heading { display: flex; gap: 0.625rem; padding: 0; border: 0; font-size: 0.8125rem; }
+  .next-appearance__schedule { font-size: 0.8125rem; }
+  .next-appearance__schedule time { font-size: 1.125rem; }
+  .next-appearance__title { column-gap: 0.5rem; }
+  .next-appearance__title h3 { font-size: 0.9375rem; }
+  .next-appearance__detail > span:first-child { display: none; }
+}
+
 @media (max-width: 860px) {
   .appearance-filter-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
   .appearance-filter-field--query { grid-column: auto; }
